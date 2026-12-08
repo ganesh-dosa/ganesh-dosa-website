@@ -107,6 +107,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Inter:wght@300;400;500;600;700&display=swap",
       },
     ],
+    scripts: [
+      {
+        src: "https://www.googletagmanager.com/gtag/js?id=G-M8XPEH5F2F",
+        async: true,
+      },
+      {
+        children:
+          "window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-M8XPEH5F2F');",
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -130,6 +140,32 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    function handleEnquiryClick(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      const el = target?.closest("a, button");
+      if (!el) return;
+      const href = (el.getAttribute("href") || "").toLowerCase();
+      const text = (el.textContent || "").toLowerCase();
+      const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+      if (!gtag) return;
+      if (href.includes("wa.me") || href.includes("whatsapp")) {
+        gtag("event", "whatsapp_click", { method: "WhatsApp" });
+      } else if (
+        href.includes("/booking") ||
+        text.includes("booking") ||
+        text.includes("book a") ||
+        text.includes("enquir")
+      ) {
+        gtag("event", "booking_click", { method: "Booking" });
+      } else if (href.startsWith("tel:")) {
+        gtag("event", "phone_click", { method: "Phone" });
+      }
+    }
+    document.addEventListener("click", handleEnquiryClick);
+    return () => document.removeEventListener("click", handleEnquiryClick);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
